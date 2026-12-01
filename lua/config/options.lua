@@ -1,6 +1,3 @@
--- Enable faster startup by caching compiled lua modules
-vim.loader.enable()
-
 local g = vim.g
 
 g.mapleader = ' '
