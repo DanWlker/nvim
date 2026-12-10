@@ -1,21 +1,8 @@
 vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking (copying) text',
   group = vim.api.nvim_create_augroup('danwlker/highlight-yank', { clear = true }),
-  callback = function()
-    if vim.fn.has('nvim-0.13') == 1 then
-      vim.hl.hl_op()
-    else
-      (vim.hl or vim.highlight).on_yank()
-    end
-  end,
-})
-
--- Check if we need to reload the file when it changed
-vim.api.nvim_create_autocmd({ 'FocusGained', 'TermClose', 'TermLeave' }, {
-  group = vim.api.nvim_create_augroup('danwlker/checktime', { clear = true }),
-  callback = function()
-    if vim.o.buftype ~= 'nofile' then vim.cmd('checktime') end
-  end,
+  -- Wrapped: hl_op(opts) would read the autocmd args' `event` string as its event table
+  callback = function() vim.hl.hl_op() end,
 })
 
 -- resize splits if window got resized
@@ -87,7 +74,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
       and client:supports_method('textDocument/documentHighlight', event.buf)
     then
       vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-        buffer = event.buf,
+        buf = event.buf,
         group = highlight_augroup,
         callback = function()
           local mode = vim.fn.mode()
@@ -96,19 +83,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
       })
 
       vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI', 'ModeChanged' }, {
-        buffer = event.buf,
+        buf = event.buf,
         group = highlight_augroup,
         callback = vim.lsp.buf.clear_references,
       })
 
       vim.api.nvim_create_autocmd('LspDetach', {
-        buffer = event.buf,
+        buf = event.buf,
         group = detach_augroup,
         callback = function(event2)
           vim.lsp.buf.clear_references()
           vim.api.nvim_clear_autocmds({
             group = highlight_augroup,
-            buffer = event2.buf,
+            buf = event2.buf,
           })
         end,
       })

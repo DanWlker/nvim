@@ -11,7 +11,6 @@ map({ 'i', 'n', 's' }, '<Esc>', function()
   return '<Esc>'
 end, { expr = true })
 map('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
-map('n', 'Q', '<nop>')
 map(
   'n',
   'gco',
