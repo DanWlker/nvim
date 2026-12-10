@@ -1,4 +1,4 @@
-local icons = require('icons')
+local icons = require('helper.icons')
 
 -- Don't show the command that produced the quickfix list.
 vim.g.qf_disable_statusline = 1

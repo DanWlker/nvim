@@ -634,7 +634,7 @@ local function treesitter_try_attach(buf, language)
 
   local has_indent_query = vim.treesitter.query.get(language, 'indents') ~= nil
   if has_indent_query then
-    vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    vim.bo.indentexpr = require('nvim-treesitter').indentexpr
   end
 end
 local nvim_treesitter = require('nvim-treesitter')
@@ -1015,13 +1015,13 @@ vim.keymap.set(
   { desc = 'Toggle format' }
 )
 local conform = require('conform')
-local sqruff_util = require('sqruff')
+local sqruff_util = require('helper.sqruff')
 vim.api.nvim_create_user_command(
   'ConformFormat',
   function() conform.format({ async = true }) end,
   { desc = 'Format buffer' }
 )
-vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+vim.o.formatexpr = require('conform').formatexpr
 conform.setup({
   notify_on_error = false,
   format_on_save = function(bufnr)
@@ -1630,7 +1630,7 @@ local quicker = require('quicker')
 quicker.setup({
   borders = {
     -- Thinner separator.
-    vert = require('icons').misc.vertical_bar,
+    vert = require('helper.icons').misc.vertical_bar,
   },
 })
 vim.keymap.set(
@@ -1817,7 +1817,7 @@ require('snacks').setup({
         keep_parents = true,
       },
     },
-    -- kinds = require('icons').symbol_kinds,
+    -- kinds = require('helper.icons').symbol_kinds,
     formatters = {
       file = {
         filename_first = true,

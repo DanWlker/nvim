@@ -103,7 +103,7 @@ opt.fillchars = {
 opt.diffopt:append('followwrap,vertical,context:99')
 
 -- Diagnostic configuration
-local icons = require('icons')
+local icons = require('helper.icons')
 vim.diagnostic.config({
   severity_sort = true,
   underline = { severity = { min = vim.diagnostic.severity.WARN } },

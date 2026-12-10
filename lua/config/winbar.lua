@@ -1,4 +1,4 @@
-local folder_icon = require('icons').misc.folder
+local folder_icon = require('helper.icons').misc.folder
 
 -- Special folders that get shown as a prefix instead of the full path. These
 -- never change, so build and normalize them once rather than on every redraw.
