@@ -22,10 +22,6 @@
       "rev": "78c2ecd659d54972be17aa6ba2deac3c53223b80",
       "src": "https://github.com/p00f/clangd_extensions.nvim"
     },
-    "colorful-menu.nvim": {
-      "rev": "196ddf16d5f8fec09ba7f20e6b153aa5188e907b",
-      "src": "https://github.com/xzbdmw/colorful-menu.nvim"
-    },
     "conform.nvim": {
       "rev": "a4938f667f36de219b97becb363c6d2296150ef2",
       "src": "https://github.com/stevearc/conform.nvim"

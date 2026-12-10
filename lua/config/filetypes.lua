@@ -25,6 +25,8 @@ vim.api.nvim_create_autocmd('FileType', {
 
     require(langs[ev.match])
     -- csvview is enabled per buffer, unlike the one-time setup above.
-    if ev.match == 'csv' or ev.match == 'tsv' then require('csvview').enable(ev.buf) end
+    if ev.match == 'csv' or ev.match == 'tsv' then
+      require('csvview').enable(ev.buf)
+    end
   end,
 })

@@ -5,6 +5,7 @@ local function getTabLabel(n)
   file_name = vim.fn.fnamemodify(file_name, ':p:t')
   if file_name == '' then return 'No Name' end
   local icon = require('mini.icons').get('file', file_name)
+  file_name = file_name:gsub('%%', '%%%%') -- a literal % would break the tabline format
   if icon ~= nil then return icon .. ' ' .. file_name end
   return file_name
 end

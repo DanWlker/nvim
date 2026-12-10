@@ -35,17 +35,22 @@ function _G.Winbar()
 
   local prefix, prefix_path = '', ''
 
+  -- `~/projects-old` must not count as being inside `~/projects`.
+  local function is_inside(dir)
+    return path == dir or vim.startswith(path, dir .. '/')
+  end
+
   -- For some special folders, add a prefix instead of the full path (making
   -- sure to pick the longest prefix).
   for dir_name, dir_path in pairs(static_dirs) do
-    if vim.startswith(path, dir_path) and #dir_path > #prefix_path then
+    if is_inside(dir_path) and #dir_path > #prefix_path then
       prefix, prefix_path = dir_name, dir_path
     end
   end
   local cwd = vim.uv.cwd()
   if cwd then
     cwd = vim.fs.normalize(cwd)
-    if vim.startswith(path, cwd) and #cwd > #prefix_path then
+    if is_inside(cwd) and #cwd > #prefix_path then
       prefix, prefix_path = 'CWD', cwd
     end
   end
@@ -87,7 +92,7 @@ function _G.Winbar()
         .iter(vim.split(path, '/'))
         :map(function(segment)
           -- return string.format('%%#Winbar#%s', segment)
-          return string.format('%%#WinBarIndDir#%s', segment)
+          return string.format('%%#WinBarIndDir#%s', (segment:gsub('%%', '%%%%')))
         end)
         :totable(),
       separator

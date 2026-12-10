@@ -13,10 +13,15 @@ local dialects = nil
 local function get_dialects()
   if dialects then return dialects end
 
-  local result = vim.system({ 'sqruff', 'dialects' }, { text = true }):wait()
-  dialects = result.code == 0
-      and vim.split(result.stdout, '\n', { trimempty = true })
-    or {}
+  -- vim.system raises (rather than returns a code) when sqruff isn't on PATH
+  -- yet, e.g. while mason is still installing it. Failures aren't memoized so
+  -- the next call retries once it is available.
+  local ok, result = pcall(
+    function() return vim.system({ 'sqruff', 'dialects' }, { text = true }):wait() end
+  )
+  if not ok or result.code ~= 0 then return {} end
+
+  dialects = vim.split(result.stdout, '\n', { trimempty = true })
   return dialects
 end
 

@@ -19,22 +19,10 @@ vim.api.nvim_create_autocmd('ModeChanged', {
   pattern = '*',
   callback = function()
     local mode = vim.fn.mode()
-    vim.o.hlsearch = not (mode:match('i') or mode:match('v'))
+    vim.o.hlsearch = not mode:match('[ivV\22]')
   end,
   group = vim.api.nvim_create_augroup('danwlker/toggle-hlsearch', { clear = true }),
-  desc = 'Show search highlights in normal mode, hide in insert mode',
-})
-
--- yankring
-vim.api.nvim_create_autocmd('TextYankPost', {
-  group = vim.api.nvim_create_augroup('danwlker/yankring', { clear = true }),
-  callback = function()
-    if vim.v.event.operator == 'y' then
-      for i = 9, 1, -1 do -- Shift all numbered registers.
-        vim.fn.setreg(tostring(i), vim.fn.getreg(tostring(i - 1)))
-      end
-    end
-  end,
+  desc = 'Show search highlights in normal mode, hide in insert and visual modes',
 })
 
 -- Created once here rather than inside the LspAttach callback, which is what
@@ -69,9 +57,13 @@ vim.api.nvim_create_autocmd('LspAttach', {
     map('gD', vim.lsp.buf.declaration, 'vim.lsp.buf.declaration()')
 
     local client = vim.lsp.get_client_by_id(event.data.client_id)
+    -- One set of highlight autocmds per buffer, however many highlight-capable
+    -- clients attach; it goes away only when the last of them detaches.
     if
       client
       and client:supports_method('textDocument/documentHighlight', event.buf)
+      and #vim.api.nvim_get_autocmds({ group = highlight_augroup, buf = event.buf })
+        == 0
     then
       vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
         buf = event.buf,
@@ -92,11 +84,17 @@ vim.api.nvim_create_autocmd('LspAttach', {
         buf = event.buf,
         group = detach_augroup,
         callback = function(event2)
-          vim.lsp.buf.clear_references()
-          vim.api.nvim_clear_autocmds({
-            group = highlight_augroup,
-            buf = event2.buf,
-          })
+          for _, other in ipairs(vim.lsp.get_clients({ bufnr = event2.buf })) do
+            if
+              other.id ~= event2.data.client_id
+              and other:supports_method('textDocument/documentHighlight', event2.buf)
+            then
+              return
+            end
+          end
+          vim.lsp.util.buf_clear_references(event2.buf)
+          vim.api.nvim_clear_autocmds({ group = highlight_augroup, buf = event2.buf })
+          return true -- delete this LspDetach autocmd too
         end,
       })
     end

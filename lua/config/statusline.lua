@@ -10,6 +10,11 @@ vim.o.ruler = false
 --- Keeps track of the highlight groups I've already created.
 ---@type table<string, boolean>
 local statusline_hls = {}
+vim.api.nvim_create_autocmd('ColorScheme', {
+  group = vim.api.nvim_create_augroup('danwlker/statusline-hls', { clear = true }),
+  desc = ':colorscheme clears the groups made below, so forget them',
+  callback = function() statusline_hls = {} end,
+})
 
 ---@param hl string
 ---@return string
@@ -135,12 +140,10 @@ local function dap_component()
   )
 end
 
----@type table<string, string?>
-local progress_status = {
-  client = nil,
-  kind = nil,
-  title = nil,
-}
+--- Running LSP progress tasks, oldest first. Keyed by client and token so one
+--- server finishing doesn't hide another that is still running.
+---@type { key: string, client: string, title: string }[]
+local running_progress = {}
 
 vim.api.nvim_create_autocmd('LspProgress', {
   group = vim.api.nvim_create_augroup('danwlker/statusline', { clear = true }),
@@ -150,37 +153,40 @@ vim.api.nvim_create_autocmd('LspProgress', {
     -- This should in theory never happen, but I've seen weird errors.
     if not args.data then return end
 
+    local key = args.data.client_id .. ':' .. tostring(args.data.params.token)
+    running_progress = vim.tbl_filter(
+      function(task) return task.key ~= key end,
+      running_progress
+    )
+
+    local value = args.data.params.value
     -- The client can already be gone if it exited while progress was in flight
     local client = vim.lsp.get_client_by_id(args.data.client_id)
-    if not client then return end
-
-    progress_status = {
-      client = client.name,
-      kind = args.data.params.value.kind,
-      title = args.data.params.value.title,
-    }
-
-    if progress_status.kind == 'end' then
-      progress_status.title = nil
+    if value.kind == 'begin' and client and value.title then
+      table.insert(
+        running_progress,
+        { key = key, client = client.name, title = value.title }
+      )
+      vim.cmd.redrawstatus()
+    else
       -- Wait a bit before clearing the status.
       vim.defer_fn(function() vim.cmd.redrawstatus() end, 3000)
-    else
-      vim.cmd.redrawstatus()
     end
   end,
 })
---- The latest LSP progress message.
+--- The most recent LSP progress task that is still running.
 ---@return string|nil
 local function lsp_progress_component()
-  if not progress_status.client or not progress_status.title then return nil end
+  local task = running_progress[#running_progress]
+  if not task then return nil end
 
   -- Avoid noisy messages while typing.
   if vim.startswith(vim.api.nvim_get_mode().mode, 'i') then return nil end
 
   return table.concat({
     '%#StatuslineSpinner#󱥸 ',
-    string.format('%%#StatuslineTitle#%s  ', progress_status.client),
-    string.format('%%#StatuslineItalic#%s...', progress_status.title),
+    string.format('%%#StatuslineTitle#%s  ', task.client),
+    string.format('%%#StatuslineItalic#%s...', task.title),
   })
 end
 
@@ -270,7 +276,7 @@ local function cwd_component()
 
   if vim.o.columns < 95 then cwd = vim.fn.pathshorten(cwd) end
 
-  return '%#StatusLine#' .. icons.misc.folder .. ' ' .. cwd .. ' '
+  return '%#StatusLine#' .. icons.misc.folder .. ' ' .. cwd:gsub('%%', '%%%%') .. ' '
 end
 
 --- Renders the statusline.

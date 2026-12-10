@@ -30,18 +30,28 @@ end
 return {
   on_init = function(client)
     client.server_capabilities.documentFormattingProvider = false -- Disable formatting (formatting is done by stylua)
-    if not client.workspace_folders then return end
-    local root = client.workspace_folders[1].name
+  end,
+  -- Settings must be adjusted here, not in on_init: the client copies
+  -- `config.settings` right after before_init and sends them to the server
+  -- before on_init runs.
+  before_init = function(params, config)
+    if params.workspaceFolders == vim.NIL or not params.workspaceFolders then
+      return
+    end
+    -- Resolve symlinks: ~/.config/nvim is a stow link into ~/.dotfiles.
+    local root = params.workspaceFolders[1].name
+    root = vim.uv.fs_realpath(root) or root
 
     -- If the workspace has its own emmylua_ls/lua_ls config file, defer to it.
+    local config_dir = vim.fn.stdpath('config') --[[@as string]]
     if
-      root ~= vim.fn.stdpath('config')
+      root ~= (vim.uv.fs_realpath(config_dir) or config_dir)
       and (
         vim.uv.fs_stat(root .. '/.emmyrc.json')
         or vim.uv.fs_stat(root .. '/.luarc.json')
       )
     then
-      client.config.settings = {}
+      config.settings = {}
       return
     end
 
@@ -49,10 +59,9 @@ return {
     -- is a *library*, and emmylua reports no diagnostics inside libraries -- so
     -- leaving it in silences every warning under `lua/`. Requires into it still
     -- resolve: emmylua handles the `lua/` prefix for workspace files natively.
-    -- `client.config` is already a per-client deepcopy (see `vim.lsp.enable`),
-    -- so editing it here can't leak into the next workspace.
-    root = vim.uv.fs_realpath(root) or root
-    local workspace = client.config.settings.emmylua.workspace
+    -- `config` is already a per-client deepcopy (see `vim.lsp.enable`), so
+    -- editing it here can't leak into the next workspace.
+    local workspace = config.settings.emmylua.workspace
     local packages = {}
     for _, pkg in ipairs(workspace.packages) do
       if not vim.startswith(pkg.path .. '/', root .. '/') then

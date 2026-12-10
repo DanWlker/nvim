@@ -9,8 +9,23 @@ vim.api.nvim_create_autocmd('PackChanged', {
     end
 
     if name == 'LuaSnip' and (kind == 'install' or kind == 'update') then
-      if not ev.data.active then vim.cmd.packadd('luasnip') end
-      vim.cmd('make install_jsregexp')
+      -- Hooks run in nvim's cwd, not the plugin's dir, so pass cwd explicitly.
+      vim.system(
+        { 'make', 'install_jsregexp' },
+        { cwd = ev.data.path },
+        function(res)
+          if res.code ~= 0 then
+            vim.schedule(
+              function()
+                vim.notify(
+                  'LuaSnip: make install_jsregexp failed\n' .. res.stderr,
+                  vim.log.levels.ERROR
+                )
+              end
+            )
+          end
+        end
+      )
       return
     end
 
@@ -603,7 +618,7 @@ local function treesitter_try_attach(buf, language)
 
   local has_indent_query = vim.treesitter.query.get(language, 'indents') ~= nil
   if has_indent_query then
-    vim.bo.indentexpr = require('nvim-treesitter').indentexpr
+    vim.bo[buf].indentexpr = require('nvim-treesitter').indentexpr
   end
 end
 local nvim_treesitter = require('nvim-treesitter')
@@ -1249,8 +1264,16 @@ vim.keymap.set(
 require('nvim-dap-virtual-text').setup({ virt_text_pos = 'eol' } --[[@as nvim_dap_virtual_text_options]])
 
 -- mfussenegger/nvim-dap
-vim.api.nvim_set_hl(0, 'DapBreak', { fg = '#e51400' })
-vim.api.nvim_set_hl(0, 'DapStop', { fg = '#ffcc00' })
+-- Re-applied on ColorScheme, which clears groups the colorscheme doesn't define.
+local function set_dap_hls()
+  vim.api.nvim_set_hl(0, 'DapBreak', { fg = '#e51400' })
+  vim.api.nvim_set_hl(0, 'DapStop', { fg = '#ffcc00' })
+end
+set_dap_hls()
+vim.api.nvim_create_autocmd('ColorScheme', {
+  group = vim.api.nvim_create_augroup('danwlker/dap-hls', { clear = true }),
+  callback = set_dap_hls,
+})
 local breakpoint_icons = vim.g.have_nerd_font
     and {
       Breakpoint = '',
